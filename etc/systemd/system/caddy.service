@@ -1,0 +1,23 @@
+[Unit]
+Description=Tailscale HTTPS proxy for OpenCode (Docker)
+Requires=docker.service
+Wants=tailscaled.service opencode-web.service opencode-login.service
+After=docker.service tailscaled.service opencode-web.service opencode-login.service
+PartOf=docker.service
+
+[Service]
+RuntimeDirectory=caddy
+ExecStartPre=/bin/bash /etc/opencode-proxy/pre-start.sh caddy
+ExecStart=/usr/bin/docker run --rm --name caddy --network host \
+    --cap-drop=ALL --cap-add=NET_BIND_SERVICE --security-opt=no-new-privileges \
+    --mount type=bind,src=/run/caddy/Caddyfile,dst=/etc/caddy/Caddyfile,readonly \
+    --mount type=bind,src=/run/tailscale,dst=/var/run/tailscale,readonly \
+    --mount type=bind,src=/run/opencode-login,dst=/run/opencode-login,readonly \
+    --volume caddy-data:/data \
+    hillgate/caddy:acme-relay caddy run --config /etc/caddy/Caddyfile
+ExecStop=/usr/bin/docker stop caddy
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

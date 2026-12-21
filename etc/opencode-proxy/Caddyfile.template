@@ -1,0 +1,39 @@
+{
+	admin off
+	default_bind ${TAILSCALE_IPV4}
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Drop requests for any other host.
+http://, https:// {
+	abort
+}
+
+(opencode) {
+	handle /login {
+		reverse_proxy unix//run/opencode-login/http.sock
+	}
+	handle {
+		reverse_proxy 127.0.0.1:4096
+	}
+}
+
+https://${TAILSCALE_DNS_NAME} {
+	import opencode
+	tls {
+		get_certificate tailscale
+	}
+}
+
+https://${HOSTNAME}.hillgate.com {
+	import opencode
+	tls {
+		ca https://acme-v02.api.letsencrypt.org/directory
+		key_type p384
+		dns acme_relay https://acme-dns.hillgate.com
+		dns_challenge_override_domain ${HOSTNAME}.acme.hillgate.com
+		resolvers 1.1.1.1 1.0.0.1
+	}
+}

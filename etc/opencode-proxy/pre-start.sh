@@ -1,0 +1,28 @@
+#!/bin/bash
+set -o errexit -o nounset -o pipefail
+
+tailscale wait --timeout=60s
+host=$(hostname --short)
+name=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".")')
+if [[ ! $name =~ ^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$ || $host != "${name%%.*}" ]]; then
+  echo "The hostname must match the Tailscale machine name." >&2
+  exit 1
+fi
+
+if [[ $1 == web ]]; then
+  echo "TAILSCALE_DNS_NAME=$name" > "$RUNTIME_DIRECTORY/tailscale.env"
+  exit
+fi
+
+# Never let an empty bind address expose Caddy on every interface.
+address=$(tailscale ip -4)
+if [[ ! $address =~ ^100\.([0-9]{2,3})\.[0-9]{1,3}\.[0-9]{1,3}$ ]] ||
+   (( 10#${BASH_REMATCH[1]} < 64 || 10#${BASH_REMATCH[1]} > 127 )); then
+  echo "Invalid Tailscale IPv4 address." >&2
+  exit 1
+fi
+
+sed -e "s/\${HOSTNAME}/$host/g" \
+    -e "s/\${TAILSCALE_DNS_NAME}/$name/g" \
+    -e "s/\${TAILSCALE_IPV4}/$address/g" \
+    "$(dirname -- "$0")/Caddyfile.template" > "$RUNTIME_DIRECTORY/Caddyfile"

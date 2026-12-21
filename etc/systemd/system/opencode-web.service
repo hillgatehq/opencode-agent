@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenCode web and API
+Wants=tailscaled.service
+After=network.target tailscaled.service
+
+[Service]
+WorkingDirectory=/root/core
+RuntimeDirectory=opencode-web
+Environment=HOME=/root
+Environment=PATH=/root/.opencode/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/opencode-proxy/server.env
+EnvironmentFile=-/run/opencode-web/tailscale.env
+ExecStartPre=/bin/bash /etc/opencode-proxy/pre-start.sh web
+ExecStart=/root/.opencode/bin/opencode serve --hostname 127.0.0.1 --port 4096 --cors https://${TAILSCALE_DNS_NAME}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
