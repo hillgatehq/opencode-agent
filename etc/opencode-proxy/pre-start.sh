@@ -1,5 +1,6 @@
 #!/bin/bash
 set -o errexit -o nounset -o pipefail
+trap 'echo "pre-start.sh:$LINENO: command failed (exit $?): $BASH_COMMAND" >&2' ERR
 
 tailscale wait --timeout=60s
 host=$(hostname --short)

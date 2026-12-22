@@ -1,5 +1,6 @@
 #!/bin/bash
 set -o errexit -o nounset -o pipefail
+trap 'echo "install.sh:$LINENO: command failed (exit $?): $BASH_COMMAND" >&2' ERR
 
 stage=$(mktemp --directory)
 trap 'rm -rf -- "$stage"' EXIT
@@ -9,13 +10,13 @@ if [[ -z ${BASH_SOURCE[0]:-} ]]; then
   curl --fail --silent --show-error \
     https://codeload.github.com/hillgatehq/opencode-agent/tar.gz/refs/heads/main \
     | tar --extract --gzip --directory "$stage" --strip-components=1
-  bash "$stage/install.sh"
+  bash "$stage/install.sh" || exit $?
   exit
 fi
 
 cd -- "$(dirname -- "$0")"
-test -x /usr/local/bin/node
-test -x /root/.opencode/bin/opencode
+/usr/local/bin/node --version
+/root/.opencode/bin/opencode --version
 
 units=/etc/systemd/system
 config=/etc/opencode-proxy
@@ -26,7 +27,7 @@ if [[ -e $units/caddy.service ]] || systemctl cat caddy.service >/dev/null 2>&1;
   fi
 fi
 
-RUNTIME_DIRECTORY="$stage" bash etc/opencode-proxy/pre-start.sh caddy
+RUNTIME_DIRECTORY="$stage" bash etc/opencode-proxy/pre-start.sh caddy || exit $?
 docker build --tag hillgate/caddy:acme-relay opt/caddy
 docker run --rm --network none --volume "$stage/Caddyfile:/etc/caddy/Caddyfile:ro" \
   hillgate/caddy:acme-relay caddy validate --config /etc/caddy/Caddyfile
@@ -39,7 +40,10 @@ if [[ ! -e $config/server.env ]]; then
    printf 'OPENCODE_SERVER_PASSWORD=%s\n' "$password" > "$config/server.env")
 fi
 chmod 0600 "$config/server.env"
-grep --quiet '^OPENCODE_SERVER_PASSWORD=.' "$config/server.env"
+if ! grep --quiet '^OPENCODE_SERVER_PASSWORD=.' "$config/server.env"; then
+  echo "Missing OpenCode password in $config/server.env." >&2
+  exit 1
+fi
 
 install --mode=0600 etc/opencode-proxy/{Caddyfile.template,login.ts,pair.ts,pre-start.sh} "$config/"
 install --mode=0644 etc/systemd/system/*.service "$units/"
