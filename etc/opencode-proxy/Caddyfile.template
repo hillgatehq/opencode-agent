@@ -14,7 +14,7 @@ http://, https:// {
 
 (opencode) {
 	reverse_proxy 127.0.0.1:4096 {
-		header_up Authorization "Basic {env.OPENCODE_BASIC_AUTH}"
+		header_up Authorization "Basic ${OPENCODE_BASIC_AUTH}"
 	}
 }
 
