@@ -23,7 +23,20 @@ if [[ ! $address =~ ^100\.([0-9]{2,3})\.[0-9]{1,3}\.[0-9]{1,3}$ ]] ||
   exit 1
 fi
 
-sed -e "s/\${HOSTNAME}/$host/g" \
-    -e "s/\${TAILSCALE_DNS_NAME}/$name/g" \
-    -e "s/\${TAILSCALE_IPV4}/$address/g" \
-    "$(dirname -- "$0")/Caddyfile.template" > "$RUNTIME_DIRECTORY/Caddyfile"
+if [[ $1 == validate ]]; then
+  password=validation
+else
+  password=$(sed -n 's/^OPENCODE_SERVER_PASSWORD=//p' /etc/opencode-proxy/server.env)
+  : "${password:?Missing OpenCode password.}"
+fi
+credentials=$(printf 'opencode:%s' "$password" | openssl base64 -A)
+
+# Pass the substitutions through stdin to keep credentials out of the process list.
+umask 077
+rm -f "$RUNTIME_DIRECTORY/Caddyfile"
+sed -f - "$(dirname -- "$0")/Caddyfile.template" > "$RUNTIME_DIRECTORY/Caddyfile" <<EOF
+s|\${HOSTNAME}|$host|g
+s|\${OPENCODE_BASIC_AUTH}|$credentials|g
+s|\${TAILSCALE_DNS_NAME}|$name|g
+s|\${TAILSCALE_IPV4}|$address|g
+EOF

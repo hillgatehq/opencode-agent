@@ -1,5 +1,6 @@
 {
 	admin off
+	persist_config off
 	default_bind ${TAILSCALE_IPV4}
 	servers {
 		protocols h1 h2
@@ -12,11 +13,8 @@ http://, https:// {
 }
 
 (opencode) {
-	handle /login {
-		reverse_proxy unix//run/opencode-login/http.sock
-	}
-	handle {
-		reverse_proxy 127.0.0.1:4096
+	reverse_proxy 127.0.0.1:4096 {
+		header_up Authorization "Basic ${OPENCODE_BASIC_AUTH}"
 	}
 }
 
