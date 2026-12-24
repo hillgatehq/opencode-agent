@@ -28,8 +28,10 @@ if [[ -e $units/caddy.service ]] || systemctl cat caddy.service >/dev/null 2>&1;
 fi
 
 RUNTIME_DIRECTORY="$stage" bash etc/opencode-proxy/pre-start.sh caddy || exit $?
+echo 'header_up Authorization "Basic validation"' > "$stage/authorization"
 docker build --tag hillgate/caddy:acme-relay opt/caddy
 docker run --rm --network none --volume "$stage/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  --volume "$stage/authorization:/etc/caddy/authorization:ro" \
   hillgate/caddy:acme-relay caddy validate --config /etc/caddy/Caddyfile
 
 mkdir --parents /root/core
@@ -45,8 +47,8 @@ if ! grep --quiet '^OPENCODE_SERVER_PASSWORD=.' "$config/server.env"; then
   exit 1
 fi
 
-install --mode=0600 etc/opencode-proxy/{Caddyfile.template,login.ts,pair.ts,pre-start.sh} "$config/"
+install --mode=0600 etc/opencode-proxy/{Caddyfile.template,pre-start.sh,session.ts} "$config/"
 install --mode=0644 etc/systemd/system/*.service "$units/"
 
 systemctl daemon-reload
-systemctl enable --now opencode-web.service opencode-login.service caddy.service
+systemctl enable --now opencode-web.service caddy.service

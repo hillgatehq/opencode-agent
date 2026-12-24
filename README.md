@@ -1,7 +1,11 @@
 # Hillgate OpenCode Agent
 
-Open `https://<hostname>.hillgate.com/login` or the machine's Tailscale HTTPS address followed by `/login`. Each browser
-origin pairs separately. **Anyone who can reach TCP 443 can sign in to OpenCode as root.**
+Use `https://<hostname>.hillgate.com` or the machine's Tailscale HTTPS address in a browser or the mobile app. **Anyone
+who can reach TCP 443 has access to OpenCode as root.**
+
+Before Caddy starts, `session.ts` exchanges a pairing code for an OpenCode session token over loopback. Caddy replaces
+the Authorization header on every upstream request with Basic credentials using `opencode` and that token. Keep
+`/run/caddy/authorization` private. Restart `caddy.service` to obtain a new session.
 
 ## Installation
 
@@ -32,7 +36,7 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
 nvm install 26
 ```
 
-Copy the binary outside `/root` so the login service can run it with `ProtectHome=yes`:
+Copy the binary to the path used by the Caddy pre-start command:
 
 ```bash
 install --mode=0755 "$(nvm which 26)" /usr/local/bin/node
@@ -62,9 +66,9 @@ At startup, `pre-start.sh` fills in the hostname, Tailscale DNS name and IPv4 ad
 After a hostname or address change, restart both services and check the generated files:
 
 ```bash
-systemctl restart opencode-web.service caddy.service
+systemctl restart opencode-web.service
 cat /run/opencode-web/tailscale.env /run/caddy/Caddyfile
 journalctl --unit caddy.service --unit 'opencode-*.service' --lines 30
 ```
 
-For a single-use pairing link, run `node /etc/opencode-proxy/pair.ts` over SSH as root. Keep the link private.
+Restarting `opencode-web.service` also restarts Caddy.
