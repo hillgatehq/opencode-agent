@@ -3,9 +3,10 @@
 Use `https://<hostname>.hillgate.com` or the machine's Tailscale HTTPS address in a browser or the mobile app. **Anyone
 who can reach TCP 443 has access to OpenCode as root.**
 
-Before Caddy starts, `session.ts` exchanges a pairing code for an OpenCode session token over loopback. Caddy replaces
-the Authorization header on every upstream request with Basic credentials using `opencode` and that token. Keep
-`/run/caddy/authorization` private. Restart `caddy.service` to obtain a new session.
+Before Caddy starts, `authorization.ts` reads the OpenCode server password from `/etc/opencode-proxy/server.env`. Caddy
+replaces the Authorization header on every upstream request with Basic credentials using `opencode` and that password.
+Keep `/run/caddy/authorization` private because it contains the Base64-encoded password. After rotating the password,
+restart `opencode-web.service` to reload both services.
 
 ## Installation
 

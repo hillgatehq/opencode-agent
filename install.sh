@@ -47,7 +47,7 @@ if ! grep --quiet '^OPENCODE_SERVER_PASSWORD=.' "$config/server.env"; then
   exit 1
 fi
 
-install --mode=0600 etc/opencode-proxy/{Caddyfile.template,pre-start.sh,session.ts} "$config/"
+install --mode=0600 etc/opencode-proxy/{Caddyfile.template,authorization.ts,pre-start.sh} "$config/"
 install --mode=0644 etc/systemd/system/*.service "$units/"
 
 systemctl daemon-reload
