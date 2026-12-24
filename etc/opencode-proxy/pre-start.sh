@@ -27,3 +27,11 @@ sed -e "s/\${HOSTNAME}/$host/g" \
     -e "s/\${TAILSCALE_DNS_NAME}/$name/g" \
     -e "s/\${TAILSCALE_IPV4}/$address/g" \
     "$(dirname -- "$0")/Caddyfile.template" > "$RUNTIME_DIRECTORY/Caddyfile"
+
+if [[ $1 == caddy ]]; then
+  password=$(sed -n 's/^OPENCODE_SERVER_PASSWORD=//p' /etc/opencode-proxy/server.env)
+  : "${password:?Missing OpenCode password.}"
+  umask 077
+  credentials=$(printf 'opencode:%s' "$password" | openssl base64 -A)
+  printf 'OPENCODE_BASIC_AUTH=%s\n' "$credentials" > "$RUNTIME_DIRECTORY/caddy.env"
+fi

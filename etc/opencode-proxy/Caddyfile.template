@@ -14,7 +14,7 @@ http://, https:// {
 
 (opencode) {
 	reverse_proxy 127.0.0.1:4096 {
-		import /etc/caddy/authorization
+		header_up Authorization "Basic {env.OPENCODE_BASIC_AUTH}"
 	}
 }
 

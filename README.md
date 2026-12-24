@@ -3,10 +3,10 @@
 Use `https://<hostname>.hillgate.com` or the machine's Tailscale HTTPS address in a browser or the mobile app. **Anyone
 who can reach TCP 443 has access to OpenCode as root.**
 
-Before Caddy starts, `authorization.ts` reads the OpenCode server password from `/etc/opencode-proxy/server.env`. Caddy
-replaces the Authorization header on every upstream request with Basic credentials using `opencode` and that password.
-Keep `/run/caddy/authorization` private because it contains the Base64-encoded password. After rotating the password,
-restart `opencode-web.service` to reload both services.
+Before Caddy starts, `pre-start.sh` reads the OpenCode server password from `/etc/opencode-proxy/server.env` and
+Base64-encodes `opencode:<password>` in `/run/caddy/caddy.env`. Keep both files private. Caddy loads the latter with
+`--envfile` and replaces the Authorization header on every upstream request. After rotating the password, restart
+`opencode-web.service` to reload both services.
 
 ## Installation
 
@@ -25,22 +25,6 @@ Run the following commands over SSH as root. On a new host, use Docker's
 
 ```bash
 curl --fail --silent --show-error --location https://get.docker.com | sh
-```
-
-### Node.js
-
-Install [Node.js 26 with nvm](https://nodejs.org/en/download):
-
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
-\. "$HOME/.nvm/nvm.sh"
-nvm install 26
-```
-
-Copy the binary to the path used by the Caddy pre-start command:
-
-```bash
-install --mode=0755 "$(nvm which 26)" /usr/local/bin/node
 ```
 
 ### OpenCode
